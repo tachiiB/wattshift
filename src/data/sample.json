@@ -1,20 +1,26 @@
 {
   "meta": {
-    "label": "Simulated data. Not connected to any real factory equipment.",
+    "label": "Sample factory. Readings are simulated; no real equipment is connected.",
     "nowHour": 15
   },
   "site": {
+    "name": "Sample light-manufacturing unit",
     "auxLoadKw": 3,
-    "gridImportTargetKw": 32,
+    "sanctionedLoadKw": 60,
     "operatingDaysPerMonth": 26
   },
   "tariff": {
-    "note": "Illustrative time-of-use tariff for the demo, not a utility or regulator tariff.",
-    "bands": [
-      { "name": "Night off-peak", "hours": [23, 0, 1, 2, 3, 4, 5], "rate": 24 },
-      { "name": "Day standard", "hours": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 22], "rate": 30 },
-      { "name": "Evening peak", "hours": [18, 19, 20, 21], "rate": 42 }
-    ]
+    "name": "Industrial B-2 time-of-use",
+    "source": "NEPRA decision of 11 Feb 2026, notified as SRO 279(I)/2026 (reported by Dawn and Geo, 17 Feb 2026). Energy and demand charges only: taxes, fuel price adjustments and other surcharges are not included.",
+    "peakRate": 35.68,
+    "offPeakRate": 22.83,
+    "demandChargePerKw": 1250,
+    "minBillingDemandShare": 0.25,
+    "season": "winter",
+    "peakWindows": {
+      "winter": [17, 21],
+      "summer": [18, 22]
+    }
   },
   "solar": {
     "capacityKw": 30,
@@ -27,6 +33,10 @@
       { "id": "overcast", "label": "Overcast", "factor": 0.4 }
     ]
   },
+  "bill": {
+    "monthlyKwh": null,
+    "mdiKw": null
+  },
   "machines": [
     {
       "id": "A",
@@ -35,22 +45,23 @@
       "ratedKw": 12,
       "standbyKw": 0.4,
       "expectedRange": [10.0, 13.0],
+      "flex": "shift",
       "blocks": [10],
       "window": [7, 19],
       "color": "#4aa59b",
-      "note": "Must stay inside the 07:00 to 19:00 production shift, so only the start time can move."
+      "note": "Needs 10 hours in the day shift. The shift may start any time from 07:00 to 09:00."
     },
     {
       "id": "B",
       "name": "Machine B",
-      "role": "Industrial Compressor",
-      "ratedKw": 25,
+      "role": "Air Compressor",
+      "ratedKw": 18.5,
       "standbyKw": 0.8,
-      "expectedRange": [21.0, 27.5],
-      "blocks": [4, 4],
-      "window": [0, 24],
+      "expectedRange": [16.0, 20.5],
+      "flex": "follows",
+      "follows": "A",
       "color": "#c9824f",
-      "note": "Needs 8 run hours a day in two blocks of 4 hours. Compressed air can be stored, so timing is flexible."
+      "note": "Supplies compressed air to the production line, so it always runs exactly when the line runs."
     },
     {
       "id": "C",
@@ -59,15 +70,29 @@
       "ratedKw": 8,
       "standbyKw": 0.3,
       "expectedRange": [6.5, 9.0],
+      "flex": "shift",
       "blocks": [6],
       "window": [8, 22],
       "color": "#9a92d4",
-      "note": "Needs one 6 hour run between 08:00 and 22:00."
+      "note": "Needs one 6 hour run between 08:00 and 22:00, while packing staff are on site."
+    },
+    {
+      "id": "D",
+      "name": "Machine D",
+      "role": "Water Pump",
+      "ratedKw": 7.5,
+      "standbyKw": 0.1,
+      "expectedRange": [6.0, 8.5],
+      "flex": "shift",
+      "blocks": [2, 2],
+      "window": [0, 24],
+      "color": "#5b8fd0",
+      "note": "Fills the overhead tanks, which hold a day's water, so it can run at any hour in two 2 hour runs. A float switch runs it, so no staff are needed."
     }
   ],
   "currentSchedule": {
-    "A": [8],
-    "B": [13, 17],
-    "C": [16]
+    "A": [9],
+    "C": [16],
+    "D": [6, 17]
   }
 }

@@ -1,7 +1,8 @@
 import { ResponsiveContainer, LineChart, Line, YAxis, XAxis, ReferenceArea, Tooltip } from 'recharts'
 import { tooltipProps, axisProps, COLORS } from './ui.jsx'
-import { machines, fmt } from '../logic/energyModel'
-import { simClock } from '../logic/liveSim.js'
+import { fmt } from '../logic/energyModel.js'
+import { simClock, faultMachineId } from '../logic/liveSim.js'
+import { useFactory } from '../logic/factory.jsx'
 
 const STATUS = {
   normal: { label: 'Normal', color: COLORS.good },
@@ -72,6 +73,9 @@ function MachineCard({ mc, st, onToggle }) {
 
 export default function LiveMonitoring({ live }) {
   const { sim, toggleFault, togglePause, reset } = live
+  const { cfg } = useFactory()
+  const faultM = cfg.machines.find((m) => m.id === faultMachineId(cfg))
+  const faultName = faultM.role.toLowerCase()
   const open = sim.alerts.filter((a) => a.open)
   const log = sim.alerts.filter((a) => !a.open)
 
@@ -87,7 +91,7 @@ export default function LiveMonitoring({ live }) {
         </p>
         <div className="actions">
           <button className={'btn ' + (sim.fault ? 'danger-on' : 'danger')} onClick={toggleFault}>
-            {sim.fault ? 'Clear compressor fault' : 'Simulate compressor fault'}
+            {sim.fault ? `Clear ${faultName} fault` : `Simulate ${faultName} fault`}
           </button>
           <button className="btn ghost" onClick={togglePause}>{sim.paused ? 'Resume' : 'Pause'}</button>
           <button className="btn ghost" onClick={reset}>Reset</button>
@@ -99,19 +103,19 @@ export default function LiveMonitoring({ live }) {
           <span className="alert-dot" />
           <div>
             <b>{open[0].name}</b> at {open[0].at}. {open[0].text}
-            {open[0].machine === 'B' && <span className="note"> Things to check (illustrative): air leaks, a clogged intake filter, a worn valve.</span>}
+            {/compressor/i.test(cfg.machines.find((m) => m.id === open[0].machine)?.role || '') && <span className="note"> Things to check (illustrative): air leaks, a clogged intake filter, a worn valve. Leaks waste power around the clock, peak hours included.</span>}
           </div>
         </div>
       )}
 
       <div className="machines">
-        {machines.map((mc) => (
+        {cfg.machines.map((mc) => (
           <MachineCard key={mc.id} mc={mc} st={sim.machines[mc.id]} onToggle={() => live.toggleMachine(mc.id)} />
         ))}
       </div>
 
       <p className="fineprint">
-        Readings come from a simulator, where 1 second equals 1 simulated minute. Expected ranges are illustrative demo thresholds, not real industrial standards.
+        Readings come from a simulator, where 1 second equals 1 simulated minute. Expected ranges are illustrative demo thresholds, not real industrial standards. In a real plant these readings would come from clamp-on current sensors or the meter's Modbus output; this screen shows what that would look like.
       </p>
 
       {log.length > 0 && (
